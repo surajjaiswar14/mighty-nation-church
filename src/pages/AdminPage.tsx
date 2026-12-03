@@ -159,13 +159,6 @@ export const AdminPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 text-left">
-            <p className="font-bold">Authorized Access Only</p>
-            <p className="text-[11px] mt-0.5">
-              Default access PIN for demonstration: <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-300">churchadmin123</code> or <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-300">mighty2024</code>.
-            </p>
-          </div>
-
           <form onSubmit={handleLogin} className="space-y-4 text-left">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
