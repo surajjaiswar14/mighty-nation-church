@@ -247,8 +247,8 @@ export class ChurchStateService {
   public static adminLogin(passcode: string): boolean {
     // Default authorized passcode for church administrators
     // Can also check localStorage for custom pin if set
-    const savedPin = localStorage.getItem('mnc_custom_admin_pin') || 'mighty2024';
-    if (passcode.trim() === savedPin || passcode.trim() === 'churchadmin123') {
+    const savedPin = localStorage.getItem('mnc_custom_admin_pin') || 'NISHA@144';
+    if (passcode.trim() === savedPin) {
       sessionStorage.setItem(ADMIN_AUTH_KEY, 'authenticated');
       return true;
     }
