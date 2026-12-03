@@ -241,22 +241,25 @@ export class ChurchStateService {
 
   // AUTHENTICATION FOR ADMIN
   public static isAdminAuthenticated(): boolean {
+    try {
+      localStorage.removeItem('mnc_custom_admin_pin');
+    } catch {
+      // Ignore storage errors
+    }
     return sessionStorage.getItem(ADMIN_AUTH_KEY) === 'authenticated';
   }
 
   public static adminLogin(passcode: string): boolean {
-    // Default authorized passcode for church administrators
-    // Can also check localStorage for custom pin if set
-    const savedPin = localStorage.getItem('mnc_custom_admin_pin') || 'NISHA@144';
-    if (passcode.trim() === savedPin) {
+    try {
+      localStorage.removeItem('mnc_custom_admin_pin');
+    } catch {
+      // Ignore storage errors
+    }
+    if (passcode.trim() === 'NISHA@144') {
       sessionStorage.setItem(ADMIN_AUTH_KEY, 'authenticated');
       return true;
     }
     return false;
-  }
-
-  public static setAdminPin(newPin: string): void {
-    localStorage.setItem('mnc_custom_admin_pin', newPin.trim());
   }
 
   public static adminLogout(): void {

@@ -18,7 +18,6 @@ import {
   Trash2, 
   Plus, 
   ExternalLink,
-  KeyRound,
   FileDown
 } from 'lucide-react';
 import { ChurchStateService } from '../services/churchState';
@@ -44,11 +43,6 @@ export const AdminPage: React.FC = () => {
 
   // Filter for prayers
   const [prayerFilter, setPrayerFilter] = useState<'all' | 'pending' | 'prayed'>('all');
-
-  // Change PIN modal state
-  const [showPinChange, setShowPinChange] = useState(false);
-  const [newPin, setNewPin] = useState('');
-  const [pinChangeSuccess, setPinChangeSuccess] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -115,19 +109,6 @@ export const AdminPage: React.FC = () => {
   const handleUpdateMessageStatus = (id: string, status: ContactMessage['status']) => {
     ChurchStateService.updateContactStatus(id, status);
     setMessages(ChurchStateService.getContactMessages());
-  };
-
-  const handleSavePin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newPin.trim().length >= 4) {
-      ChurchStateService.setAdminPin(newPin.trim());
-      setPinChangeSuccess(true);
-      setTimeout(() => {
-        setPinChangeSuccess(false);
-        setShowPinChange(false);
-        setNewPin('');
-      }, 2000);
-    }
   };
 
   // Export all prayer requests to JSON/Text for church records
@@ -237,15 +218,6 @@ export const AdminPage: React.FC = () => {
             </button>
 
             <button
-              onClick={() => setShowPinChange(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors"
-              title="Change Admin Passcode"
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>Change PIN</span>
-            </button>
-
-            <button
               onClick={handleResetToDefault}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-semibold text-xs transition-colors"
               title="Reset config to default"
@@ -263,43 +235,6 @@ export const AdminPage: React.FC = () => {
             </button>
           </div>
         </div>
-
-        {/* Change PIN Modal */}
-        {showPinChange && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4">
-              <h3 className="font-serif text-lg font-bold text-slate-900">Change Admin Passcode</h3>
-              <form onSubmit={handleSavePin} className="space-y-3">
-                <input
-                  type="password"
-                  required
-                  placeholder="New Passcode (min 4 characters)"
-                  value={newPin}
-                  onChange={(e) => setNewPin(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border text-sm"
-                />
-                {pinChangeSuccess && (
-                  <p className="text-xs text-emerald-600 font-semibold">Passcode updated successfully!</p>
-                )}
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowPinChange(false)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-church-primary text-white"
-                  >
-                    Save Passcode
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
 
         {/* Navigation Tabs */}
         <div className="flex overflow-x-auto pb-2 gap-2">
