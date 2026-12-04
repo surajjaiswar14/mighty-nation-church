@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   ShieldCheck, 
   Lock, 
@@ -11,19 +11,82 @@ import {
   Users, 
   Calendar, 
   Images, 
-  Tv, 
   Save, 
   RotateCcw, 
   Check, 
   Trash2, 
   Plus, 
-  ExternalLink,
-  FileDown
+  FileDown,
+  Upload,
+  AlertCircle
 } from 'lucide-react';
 import { ChurchStateService } from '../services/churchState';
 import type { PrayerRequest, ContactMessage } from '../services/churchState';
 import type { ChurchConfig } from '../config/churchConfig';
 import { isSupabaseConfigured } from '../services/supabaseClient';
+
+interface ImageUrlFieldProps {
+  value: string;
+  onChange: (url: string) => void;
+  folder: string;
+  alt: string;
+  previewClassName?: string;
+  onError: (msg: string) => void;
+}
+
+const ImageUrlField: React.FC<ImageUrlFieldProps> = ({
+  value,
+  onChange,
+  folder,
+  alt,
+  previewClassName = 'w-14 h-14 object-cover object-top rounded-lg border border-slate-200 bg-white shrink-0',
+  onError
+}) => {
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setIsUploading(true);
+    onError('');
+    const result = await ChurchStateService.uploadImage(file, folder);
+    setIsUploading(false);
+
+    if (result.url) {
+      onChange(result.url);
+    } else if (result.error) {
+      onError(result.error);
+    }
+  };
+
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full">
+      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+        <img src={value} alt={alt} className={previewClassName} />
+        <input
+          type="url"
+          value={value}
+          onChange={(e) => onChange(ChurchStateService.normalizeImageUrl(e.target.value))}
+          placeholder="Paste image URL or upload"
+          className="w-full px-3 py-2 rounded-lg border text-xs font-mono min-w-0"
+        />
+      </div>
+      <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold cursor-pointer shrink-0 transition-colors">
+        <Upload className="w-3.5 h-3.5" />
+        <span>{isUploading ? 'Uploading...' : 'Upload'}</span>
+        <input
+          type="file"
+          accept="image/*"
+          disabled={isUploading}
+          onChange={handleFileChange}
+          className="hidden"
+        />
+      </label>
+    </div>
+  );
+};
 
 export const AdminPage: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(ChurchStateService.isAdminAuthenticated());
@@ -35,7 +98,9 @@ export const AdminPage: React.FC = () => {
 
   // Working state of config
   const [config, setConfig] = useState<ChurchConfig>(ChurchStateService.getConfig());
-  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   // Prayer requests & messages
   const [prayers, setPrayers] = useState<PrayerRequest[]>([]);
@@ -44,17 +109,27 @@ export const AdminPage: React.FC = () => {
   // Filter for prayers
   const [prayerFilter, setPrayerFilter] = useState<'all' | 'pending' | 'prayed'>('all');
 
+  const loadData = useCallback(async () => {
+    const [cloudConfig, cloudPrayers, cloudMessages] = await Promise.all([
+      ChurchStateService.syncConfigFromCloud(),
+      ChurchStateService.fetchPrayerRequestsFromCloud(),
+      ChurchStateService.fetchContactMessagesFromCloud()
+    ]);
+    setConfig(cloudConfig);
+    setPrayers(cloudPrayers.items);
+    setMessages(cloudMessages.items);
+
+    const errMsg = cloudPrayers.error || cloudMessages.error;
+    if (errMsg) {
+      setSyncError(`Cloud database sync error: ${errMsg}. Make sure supabase_schema.sql has been run in your Supabase SQL Editor.`);
+    }
+  }, []);
+
   useEffect(() => {
     if (isAuthenticated) {
-      loadData();
+      void loadData();
     }
-  }, [isAuthenticated]);
-
-  const loadData = () => {
-    setConfig(ChurchStateService.getConfig());
-    setPrayers(ChurchStateService.getPrayerRequests());
-    setMessages(ChurchStateService.getContactMessages());
-  };
+  }, [isAuthenticated, loadData]);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,42 +147,79 @@ export const AdminPage: React.FC = () => {
     setIsAuthenticated(false);
   };
 
-  const handleSaveConfig = () => {
-    ChurchStateService.saveConfig(config);
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 3000);
-  };
+  const handleSaveConfig = async () => {
+    setIsSaving(true);
+    setSyncError(null);
+    const result = await ChurchStateService.saveConfig(config);
+    setConfig(ChurchStateService.getConfig());
+    setIsSaving(false);
 
-  const handleResetToDefault = () => {
-    if (window.confirm('Are you sure you want to reset all church information back to default?')) {
-      const def = ChurchStateService.resetConfigToDefault();
-      setConfig(def);
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3000);
+    if (result.error) {
+      setSyncError(`Saved locally, but cloud sync failed: ${result.error}`);
+    } else {
+      setSaveMessage(result.synced ? 'Saved & Synced Live!' : 'Changes Saved Locally!');
+      setTimeout(() => setSaveMessage(null), 3500);
     }
   };
 
-  const handlePrayerStatusChange = (id: string, status: PrayerRequest['status']) => {
-    ChurchStateService.updatePrayerStatus(id, status);
+  const handleResetToDefault = async () => {
+    if (window.confirm('Are you sure you want to reset all church information back to default?')) {
+      setIsSaving(true);
+      setSyncError(null);
+      const result = await ChurchStateService.resetConfigToDefault();
+      setConfig(result.config);
+      setIsSaving(false);
+
+      if (result.error) {
+        setSyncError(`Reset locally, but cloud reset failed: ${result.error}`);
+      } else {
+        setSaveMessage(result.synced ? 'Defaults Restored Live!' : 'Defaults Restored Locally!');
+        setTimeout(() => setSaveMessage(null), 3500);
+      }
+    }
+  };
+
+  const handlePrayerStatusChange = async (id: string, status: PrayerRequest['status']) => {
+    setSyncError(null);
+    const res = await ChurchStateService.updatePrayerStatus(id, status);
+    if (res.error) {
+      setSyncError(`Failed updating prayer status: ${res.error}`);
+      return;
+    }
     setPrayers(ChurchStateService.getPrayerRequests());
   };
 
-  const handleDeletePrayer = (id: string) => {
+  const handleDeletePrayer = async (id: string) => {
     if (window.confirm('Delete this prayer request record?')) {
-      ChurchStateService.deletePrayerRequest(id);
+      setSyncError(null);
+      const res = await ChurchStateService.deletePrayerRequest(id);
+      if (res.error) {
+        setSyncError(`Failed deleting prayer request: ${res.error}`);
+        return;
+      }
       setPrayers(ChurchStateService.getPrayerRequests());
     }
   };
 
-  const handleDeleteMessage = (id: string) => {
+  const handleDeleteMessage = async (id: string) => {
     if (window.confirm('Delete this contact message?')) {
-      ChurchStateService.deleteContactMessage(id);
+      setSyncError(null);
+      const res = await ChurchStateService.deleteContactMessage(id);
+      if (res.error) {
+        setSyncError(`Failed deleting contact message: ${res.error}`);
+        return;
+      }
       setMessages(ChurchStateService.getContactMessages());
     }
   };
 
-  const handleUpdateMessageStatus = (id: string, status: ContactMessage['status']) => {
-    ChurchStateService.updateContactStatus(id, status);
+  const handleUpdateMessageStatus = async (id: string, status: ContactMessage['status']) => {
+    setSyncError(null);
+    const res = await ChurchStateService.updateContactStatus(id, status);
+    if (res.error) {
+      setSyncError(`Failed updating contact message: ${res.error}`);
+      return;
+    }
     setMessages(ChurchStateService.getContactMessages());
   };
 
@@ -202,24 +314,26 @@ export const AdminPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-            {saveSuccess && (
+            {saveMessage && (
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold animate-fadeIn">
                 <Check className="w-4 h-4" />
-                <span>Changes Saved Successfully!</span>
+                <span>{saveMessage}</span>
               </div>
             )}
 
             <button
               onClick={handleSaveConfig}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider shadow-sm transition-colors"
+              disabled={isSaving}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-xs uppercase tracking-wider shadow-sm transition-colors"
             >
               <Save className="w-4 h-4" />
-              <span>Save Changes</span>
+              <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
             </button>
 
             <button
               onClick={handleResetToDefault}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-semibold text-xs transition-colors"
+              disabled={isSaving}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60 text-slate-700 font-semibold text-xs transition-colors"
               title="Reset config to default"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -235,6 +349,13 @@ export const AdminPage: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {syncError && (
+          <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{syncError}</span>
+          </div>
+        )}
 
         {/* Navigation Tabs */}
         <div className="flex overflow-x-auto pb-2 gap-2">
@@ -757,23 +878,18 @@ export const AdminPage: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Photo Image URL</label>
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={leader.image}
-                        alt={leader.name}
-                        className="w-12 h-14 object-cover object-top rounded-lg border border-slate-200 bg-white shrink-0"
-                      />
-                      <input
-                        type="url"
-                        value={leader.image}
-                        onChange={(e) => {
-                          const updated = [...config.leadership];
-                          updated[index].image = ChurchStateService.normalizeImageUrl(e.target.value);
-                          setConfig({ ...config, leadership: updated });
-                        }}
-                        className="w-full px-3 py-2 rounded-lg border text-xs font-mono"
-                      />
-                    </div>
+                    <ImageUrlField
+                      value={leader.image}
+                      onChange={(url) => {
+                        const updated = [...config.leadership];
+                        updated[index].image = url;
+                        setConfig({ ...config, leadership: updated });
+                      }}
+                      folder="leadership"
+                      alt={leader.name}
+                      previewClassName="w-12 h-14 object-cover object-top rounded-lg border border-slate-200 bg-white shrink-0"
+                      onError={(msg) => setSyncError(msg || null)}
+                    />
                   </div>
 
                   <div>
@@ -832,22 +948,17 @@ export const AdminPage: React.FC = () => {
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                 Worship Team Group Photo URL
               </label>
-              <div className="flex items-center gap-3">
-                <img
-                  src={config.worshipTeam.image}
-                  alt="Worship Team"
-                  className="w-20 h-14 object-cover object-top rounded-lg border border-slate-200 bg-white shrink-0"
-                />
-                <input
-                  type="url"
-                  value={config.worshipTeam.image}
-                  onChange={(e) => setConfig({
-                    ...config,
-                    worshipTeam: { ...config.worshipTeam, image: ChurchStateService.normalizeImageUrl(e.target.value) }
-                  })}
-                  className="w-full px-3 py-2 rounded-lg border text-xs font-mono"
-                />
-              </div>
+              <ImageUrlField
+                value={config.worshipTeam.image}
+                onChange={(url) => setConfig({
+                  ...config,
+                  worshipTeam: { ...config.worshipTeam, image: url }
+                })}
+                folder="worship"
+                alt="Worship Team"
+                previewClassName="w-20 h-14 object-cover object-top rounded-lg border border-slate-200 bg-white shrink-0"
+                onError={(msg) => setSyncError(msg || null)}
+              />
             </div>
           </div>
         )}
@@ -905,15 +1016,17 @@ export const AdminPage: React.FC = () => {
                         <option key={c} value={c}>{c}</option>
                       ))}
                     </select>
-                    <input
-                      type="url"
+                    <ImageUrlField
                       value={item.imageUrl}
-                      onChange={(e) => {
+                      onChange={(url) => {
                         const updated = [...config.galleryItems];
-                        updated[index].imageUrl = ChurchStateService.normalizeImageUrl(e.target.value);
+                        updated[index].imageUrl = url;
                         setConfig({ ...config, galleryItems: updated });
                       }}
-                      className="w-full px-2 py-1 rounded border text-[11px] font-mono text-slate-600"
+                      folder="gallery"
+                      alt={item.title}
+                      previewClassName="w-10 h-10 object-cover rounded border border-slate-200 bg-white shrink-0"
+                      onError={(msg) => setSyncError(msg || null)}
                     />
                   </div>
                   <button
@@ -1030,6 +1143,22 @@ export const AdminPage: React.FC = () => {
                     }}
                     className="w-full text-xs p-2 rounded border"
                   />
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">Event Image URL</label>
+                    <ImageUrlField
+                      value={ev.image}
+                      onChange={(url) => {
+                        const updated = [...config.events];
+                        updated[index].image = url;
+                        setConfig({ ...config, events: updated });
+                      }}
+                      folder="events"
+                      alt={ev.title}
+                      previewClassName="w-12 h-12 object-cover rounded border border-slate-200 bg-white shrink-0"
+                      onError={(msg) => setSyncError(msg || null)}
+                    />
+                  </div>
                 </div>
               ))}
             </div>

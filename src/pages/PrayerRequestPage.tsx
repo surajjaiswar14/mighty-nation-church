@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { ChurchStateService } from '../services/churchState';
 import { BibleVerseBanner } from '../components/common/BibleVerseBanner';
-import { isSupabaseConfigured, supabase } from '../services/supabaseClient';
 
 export const PrayerRequestPage: React.FC = () => {
   const [fullName, setFullName] = useState('');
@@ -46,7 +45,7 @@ export const PrayerRequestPage: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      const res = ChurchStateService.submitPrayerRequest({
+      const res = await ChurchStateService.submitPrayerRequest({
         fullName: fullName.trim(),
         phoneNumber: phoneNumber.trim() || undefined,
         email: email.trim() || undefined,
@@ -54,21 +53,9 @@ export const PrayerRequestPage: React.FC = () => {
         permissionToContact
       });
 
-      if (isSupabaseConfigured && supabase) {
-        try {
-          await supabase.from('prayer_requests').insert([
-            {
-              full_name: fullName.trim(),
-              phone_number: phoneNumber.trim() || null,
-              email: email.trim() || null,
-              prayer_request: prayerRequest.trim(),
-              permission_to_contact: permissionToContact,
-              status: 'pending'
-            }
-          ]);
-        } catch (err) {
-          console.warn('Supabase sync notice:', err);
-        }
+      if (!res.success) {
+        setErrorMessage(res.message);
+        return;
       }
 
       setSubmittedMessage(res.message);
