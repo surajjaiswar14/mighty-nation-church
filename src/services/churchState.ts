@@ -95,20 +95,39 @@ export class ChurchStateService {
     return trimmed;
   }
 
+  private static readonly legacyPlaceholderImages: Record<string, string> = {
+    'john-gladstone': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
+    'priscilla-gladstone': 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80',
+    'pastor-mukesh': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80',
+    'sister-sangeeta': 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=600&q=80',
+    'worship-team': 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1200&q=80'
+  };
+
   private static normalizeConfigImages(config: ChurchConfig): ChurchConfig {
+    const defaultLeaders = new Map(initialChurchConfig.leadership.map(l => [l.id, l.image]));
+
     return {
       ...config,
       historyTimeline: config.historyTimeline.map(item => ({
         ...item,
         image: this.normalizeImageUrl(item.image)
       })),
-      leadership: config.leadership.map(leader => ({
-        ...leader,
-        image: this.normalizeImageUrl(leader.image)
-      })),
+      leadership: config.leadership.map(leader => {
+        const normalized = this.normalizeImageUrl(leader.image);
+        const isLegacyPlaceholder = normalized === this.legacyPlaceholderImages[leader.id];
+        return {
+          ...leader,
+          image: isLegacyPlaceholder ? (defaultLeaders.get(leader.id) || normalized) : normalized
+        };
+      }),
       worshipTeam: {
         ...config.worshipTeam,
-        image: this.normalizeImageUrl(config.worshipTeam.image)
+        image: (() => {
+          const normalized = this.normalizeImageUrl(config.worshipTeam.image);
+          return normalized === this.legacyPlaceholderImages['worship-team']
+            ? initialChurchConfig.worshipTeam.image
+            : normalized;
+        })()
       },
       galleryItems: config.galleryItems.map(item => ({
         ...item,

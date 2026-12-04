@@ -213,7 +213,7 @@ export const initialChurchConfig: ChurchConfig = {
       id: "sister-sangeeta",
       name: "Sister Sangeeta Aunty",
       designation: "Ministry Leader / Church Ministry Team",
-      image: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=600&q=80",
+      image: "https://lh3.googleusercontent.com/d/1VdPKGx0JMap76gzp99VPAVvmj_cxGpyq",
       bio: "Serving with the church ministry team, encouraging prayer and spiritual support for families.",
       bookletNote: "Church Ministry Team leader."
     }
