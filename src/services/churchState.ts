@@ -75,12 +75,58 @@ export class ChurchStateService {
     });
   }
 
+  /**
+   * Convert Google Drive share/view URLs into direct embeddable image URLs.
+   */
+  public static normalizeImageUrl(url: string): string {
+    const trimmed = url.trim();
+    if (!trimmed) return trimmed;
+
+    const fileMatch = trimmed.match(/https?:\/\/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (fileMatch) {
+      return `https://lh3.googleusercontent.com/d/${fileMatch[1]}`;
+    }
+
+    const queryMatch = trimmed.match(/https?:\/\/drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*\bid=([a-zA-Z0-9_-]+)/);
+    if (queryMatch) {
+      return `https://lh3.googleusercontent.com/d/${queryMatch[1]}`;
+    }
+
+    return trimmed;
+  }
+
+  private static normalizeConfigImages(config: ChurchConfig): ChurchConfig {
+    return {
+      ...config,
+      historyTimeline: config.historyTimeline.map(item => ({
+        ...item,
+        image: this.normalizeImageUrl(item.image)
+      })),
+      leadership: config.leadership.map(leader => ({
+        ...leader,
+        image: this.normalizeImageUrl(leader.image)
+      })),
+      worshipTeam: {
+        ...config.worshipTeam,
+        image: this.normalizeImageUrl(config.worshipTeam.image)
+      },
+      galleryItems: config.galleryItems.map(item => ({
+        ...item,
+        imageUrl: this.normalizeImageUrl(item.imageUrl)
+      })),
+      events: config.events.map(event => ({
+        ...event,
+        image: this.normalizeImageUrl(event.image)
+      }))
+    };
+  }
+
   // CONFIGURATION
   public static getConfig(): ChurchConfig {
     try {
       const stored = localStorage.getItem(CONFIG_STORAGE_KEY);
       if (stored) {
-        return { ...initialChurchConfig, ...JSON.parse(stored) };
+        return this.normalizeConfigImages({ ...initialChurchConfig, ...JSON.parse(stored) });
       }
     } catch (e) {
       console.warn('Failed reading church config from storage, falling back to initial config', e);
@@ -90,7 +136,8 @@ export class ChurchStateService {
 
   public static saveConfig(config: ChurchConfig): void {
     try {
-      localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(config));
+      const normalized = this.normalizeConfigImages(config);
+      localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(normalized));
       this.notify();
     } catch (e) {
       console.error('Failed saving church config to storage', e);

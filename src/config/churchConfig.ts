@@ -189,7 +189,7 @@ export const initialChurchConfig: ChurchConfig = {
       id: "john-gladstone",
       name: "Pastor John Gladstone",
       designation: "Founder & President of Friendship Centre India",
-      image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80",
+      image: "https://lh3.googleusercontent.com/d/1SJO9u1bnYaTAndkrpj4nYLK0clkjMGR-",
       bio: "Founder and President of Friendship Centre India, dedicated to the Gospel and raising strong leaders.",
       bookletNote: "Founder & President of Friendship Centre India."
     },
@@ -197,7 +197,7 @@ export const initialChurchConfig: ChurchConfig = {
       id: "priscilla-gladstone",
       name: "Priscilla Gladstone",
       designation: "Co-Founder / Ministry Leader",
-      image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80",
+      image: "https://lh3.googleusercontent.com/d/1Zgx4ZkIq4ElOreVPGq4zhUXAje-P2Qr_",
       bio: "Co-founder associated with Friendship Centre India and the establishment of Priscilla Children's Home.",
       bookletNote: "Associated with FCI and Priscilla Children's Home."
     },
@@ -205,7 +205,7 @@ export const initialChurchConfig: ChurchConfig = {
       id: "pastor-mukesh",
       name: "Pastor Mukesh",
       designation: "Pastor",
-      image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80",
+      image: "https://lh3.googleusercontent.com/d/1QtuPvGvvoLVgQY0hjh4nLM5NyYcMKz5O",
       bio: "Shepherding Mighty Nation Church with faithful biblical teaching and pastoral care in Wadala.",
       bookletNote: "Pastor of Mighty Nation Church."
     },
@@ -221,7 +221,7 @@ export const initialChurchConfig: ChurchConfig = {
   worshipTeam: {
     heading: "United in Worship",
     description: "Our worship ministry brings people together through praise, music, prayer, and worship, creating an atmosphere to glorify God.",
-    image: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1200&q=80",
+    image: "https://lh3.googleusercontent.com/d/1bBG8I9AZH0Q1Chm1ms2QoyjzrW8Z9LLu",
     features: [
       "Christ-Centered Praise & Music",
       "Worship Gatherings",

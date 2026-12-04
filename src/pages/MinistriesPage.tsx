@@ -108,7 +108,7 @@ export const MinistriesPage: React.FC = () => {
               <img
                 src={config.worshipTeam.image}
                 alt="Worship Team Group Photo"
-                className="w-full h-72 object-cover"
+                className="w-full h-72 object-cover object-top"
               />
             </div>
           </div>
