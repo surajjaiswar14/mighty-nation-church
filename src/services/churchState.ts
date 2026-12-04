@@ -100,11 +100,20 @@ export class ChurchStateService {
     'priscilla-gladstone': 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80',
     'pastor-mukesh': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80',
     'sister-sangeeta': 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=600&q=80',
-    'worship-team': 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1200&q=80'
+    'worship-team': 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1200&q=80',
+    'gal-1': 'https://images.unsplash.com/photo-1438232992991-995b7058bbb3?auto=format&fit=crop&w=900&q=80',
+    'gal-2': 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=900&q=80',
+    'gal-3': 'https://images.unsplash.com/photo-1545239351-ef35f43d514b?auto=format&fit=crop&w=900&q=80',
+    'gal-4': 'https://images.unsplash.com/photo-1548625361-195972834b64?auto=format&fit=crop&w=900&q=80',
+    'gal-5': 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=900&q=80',
+    'gal-6': 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80',
+    'gal-7': 'https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=900&q=80',
+    'gal-8': 'https://images.unsplash.com/photo-1529070538774-1843cb3265df?auto=format&fit=crop&w=900&q=80'
   };
 
   private static normalizeConfigImages(config: ChurchConfig): ChurchConfig {
     const defaultLeaders = new Map(initialChurchConfig.leadership.map(l => [l.id, l.image]));
+    const defaultGallery = new Map(initialChurchConfig.galleryItems.map(g => [g.id, g.imageUrl]));
 
     return {
       ...config,
@@ -129,10 +138,14 @@ export class ChurchStateService {
             : normalized;
         })()
       },
-      galleryItems: config.galleryItems.map(item => ({
-        ...item,
-        imageUrl: this.normalizeImageUrl(item.imageUrl)
-      })),
+      galleryItems: config.galleryItems.map(item => {
+        const normalized = this.normalizeImageUrl(item.imageUrl);
+        const isLegacyPlaceholder = normalized === this.legacyPlaceholderImages[item.id];
+        return {
+          ...item,
+          imageUrl: isLegacyPlaceholder ? (defaultGallery.get(item.id) || normalized) : normalized
+        };
+      }),
       events: config.events.map(event => ({
         ...event,
         image: this.normalizeImageUrl(event.image)

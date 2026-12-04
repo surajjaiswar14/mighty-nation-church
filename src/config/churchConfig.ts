@@ -276,56 +276,56 @@ export const initialChurchConfig: ChurchConfig = {
       id: "gal-1",
       title: "Sunday Joyful Praise",
       category: "Sunday Worship",
-      imageUrl: "https://images.unsplash.com/photo-1438232992991-995b7058bbb3?auto=format&fit=crop&w=900&q=80",
+      imageUrl: "https://lh3.googleusercontent.com/d/18yckVnye4ZSOEz_qU-ydf16Tl0HHQ6EF",
       caption: "Heartfelt Sunday worship in Wadala."
     },
     {
       id: "gal-2",
       title: "Worship Team",
       category: "Worship Team",
-      imageUrl: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=900&q=80",
+      imageUrl: "https://lh3.googleusercontent.com/d/1wT-yzB0eQTpA1cgXkAMxG_IfxhHdKoIu",
       caption: "Our team leading praise in God's presence."
     },
     {
       id: "gal-3",
       title: "Friday Fasting Prayer",
       category: "Friday Fasting Prayer",
-      imageUrl: "https://images.unsplash.com/photo-1545239351-ef35f43d514b?auto=format&fit=crop&w=900&q=80",
+      imageUrl: "https://lh3.googleusercontent.com/d/1EBEWmBItWmYz3Nmcjt4f_zCPyV9EG0vC",
       caption: "Corporate fasting and intercession."
     },
     {
       id: "gal-4",
       title: "Sanctuary",
       category: "Church Building",
-      imageUrl: "https://images.unsplash.com/photo-1548625361-195972834b64?auto=format&fit=crop&w=900&q=80",
+      imageUrl: "https://lh3.googleusercontent.com/d/14dg_RqiIAJsC3cQIdsxkZmfDI_gOryvj",
       caption: "A peaceful place of worship in Wadala East."
     },
     {
       id: "gal-5",
       title: "Church Fellowship",
       category: "Church Family",
-      imageUrl: "https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=900&q=80",
+      imageUrl: "https://lh3.googleusercontent.com/d/1Lo6m6_mRFxgfHUF1YSmyJ7XJM0Gi1mlQ",
       caption: "Growing together in Christian love."
     },
     {
       id: "gal-6",
       title: "Special Celebrations",
       category: "Special Programs",
-      imageUrl: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80",
+      imageUrl: "https://lh3.googleusercontent.com/d/1mRjmgTWa6fXEu5pp2wQJRvpeOqdcSTPh",
       caption: "Blessings and thanksgiving services."
     },
     {
       id: "gal-7",
       title: "Prayer Meeting",
       category: "Prayer Meetings",
-      imageUrl: "https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=900&q=80",
+      imageUrl: "https://lh3.googleusercontent.com/d/13RyDix8Yx52jR7uB4QI3VDsVVAy49ZPX",
       caption: "Lifting our hands in prayer."
     },
     {
       id: "gal-8",
       title: "Community Outreach",
       category: "Church Events",
-      imageUrl: "https://images.unsplash.com/photo-1529070538774-1843cb3265df?auto=format&fit=crop&w=900&q=80",
+      imageUrl: "https://lh3.googleusercontent.com/d/1BgIrJhqgAN9FibNQLM7_d_EjoCm4CKYM",
       caption: "Sharing God's love in Mumbai."
     }
   ],
